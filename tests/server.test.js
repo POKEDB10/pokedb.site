@@ -351,6 +351,7 @@ describe('URL Shortener API Suite', () => {
   test('12. Use a NanoID fallback and remove temporary direct-upload files', async () => {
     const originalFetch = global.fetch;
     const uploadsDir = path.join(__dirname, '..', 'data', 'uploads');
+    fs.mkdirSync(uploadsDir, { recursive: true }); // a fresh checkout has none
     const before = new Set(fs.readdirSync(uploadsDir));
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
 
