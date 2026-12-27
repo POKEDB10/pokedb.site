@@ -2,6 +2,23 @@
 // Search engine robots policy middleware and dynamic robots.txt handler (Task P3.3, SEO-001, H4).
 
 const { resolveHost } = require('./proxyTrust');
+const { getTool, getNavUrl } = require('../registry');
+
+// The one address search engines should show: every tool also answers under other hosts and paths.
+function canonicalUrl(host, p) {
+  const [, , id, rest] = p.match(/^(\/tools)\/([^/]+)\/?(.*)$/) || [];
+  if (id) return !rest && getTool(id) ? getNavUrl(id, true) : null;
+  const sub = host.split('.')[0];
+  if (/^\/(tools\/?)?$/.test(p) && (sub === 'tools' || p !== '/')) return getNavUrl('tools', true);
+  if (getTool(sub)) return p === '/' ? getNavUrl(sub, true) : null;
+  return `https://pokedb.site${p}`;
+}
+
+function allowIndexing(res, host, p) {
+  res.setHeader('X-Robots-Tag', 'index, follow');
+  const url = canonicalUrl(host, p);
+  if (url) res.setHeader('Link', `<${url}>; rel="canonical"`);
+}
 
 function robotsPolicy(req, res, next) {
   const host = resolveHost(req) || '';
@@ -44,7 +61,7 @@ function robotsPolicy(req, res, next) {
 
   // 5. Exact root on storing / session tools (tinyurl, drop, lan, paste)
   if ((host.startsWith('tinyurl.') || host.startsWith('drop.') || host.startsWith('lan.') || host.startsWith('paste.')) && p === '/') {
-    res.setHeader('X-Robots-Tag', 'index, follow');
+    allowIndexing(res, host, p);
     return next();
   }
 
@@ -64,7 +81,7 @@ function robotsPolicy(req, res, next) {
     host === 'pokedb.site' ||
     host === 'www.pokedb.site'
   ) {
-    res.setHeader('X-Robots-Tag', 'index, follow');
+    allowIndexing(res, host, p);
     return next();
   }
 
@@ -81,6 +98,8 @@ Allow: /$
 Disallow: /api/
 Disallow: /admin/
 Disallow: /__diag/
+
+Sitemap: https://pokedb.site/sitemap.xml
 `);
   }
 
@@ -90,6 +109,8 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 Disallow: /__diag/
+
+Sitemap: https://pokedb.site/sitemap.xml
 `);
   }
 
@@ -98,6 +119,8 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 Disallow: /__diag/
+
+Sitemap: https://pokedb.site/sitemap.xml
 `);
 }
 

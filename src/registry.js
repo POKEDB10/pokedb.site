@@ -182,7 +182,6 @@ function unregisterTool(id) {
 
 function generateSitemapXml(baseUrl = 'https://pokedb.site') {
   const cleanBase = baseUrl.replace(/\/+$/, '');
-  const now = new Date().toISOString().split('T')[0];
 
   const urls = [
     { loc: `${cleanBase}/`, priority: '1.0', changefreq: 'weekly' },
@@ -197,8 +196,9 @@ function generateSitemapXml(baseUrl = 'https://pokedb.site') {
   ];
 
   for (const tool of registry) {
+    if (tool.id === 'health') continue; // noindex, see robotsPolicy
     urls.push({
-      loc: `https://${tool.subdomain}.pokedb.site/`,
+      loc: getNavUrl(tool.id, true),
       priority: '0.8',
       changefreq: 'weekly'
     });
@@ -206,7 +206,6 @@ function generateSitemapXml(baseUrl = 'https://pokedb.site') {
 
   const urlEntries = urls.map(u => `  <url>
     <loc>${u.loc}</loc>
-    <lastmod>${now}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`).join('\n');
