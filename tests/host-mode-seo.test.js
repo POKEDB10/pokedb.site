@@ -68,6 +68,29 @@ describe('Host-Mode vs Path-Mode SEO & Robots Header Telemetry (R9.2 Item 8)', (
     });
   });
 
+  test('Each page names one address for search engines, and robots.txt names the sitemap', async () => {
+    const pages = [
+      ['pokedb.site', '/', 'https://pokedb.site/'],
+      ['pokedb.site', '/docs', 'https://pokedb.site/docs'],
+      ['pokedb.site', '/projects/pokedb-site', 'https://pokedb.site/projects/pokedb-site'],
+      ['pokedb.site', '/tools/', 'https://tools.pokedb.site/'],
+      ['pokedb.site', '/tools/qr/', 'https://qr.pokedb.site/'],
+      ['pokedb.site', '/tools/json/', 'https://pokedb.site/tools/json/'],
+      ['tools.pokedb.site', '/', 'https://tools.pokedb.site/'],
+      ['qr.pokedb.site', '/', 'https://qr.pokedb.site/'],
+      ['hash.pokedb.site', '/', 'https://pokedb.site/tools/hash/'],
+      ['paste.pokedb.site', '/', 'https://paste.pokedb.site/']
+    ];
+    for (const [host, path, url] of pages) {
+      const res = await request(app).get(path).set('Host', host);
+      expect([host + path, res.statusCode, res.headers.link]).toEqual([host + path, 200, `<${url}>; rel="canonical"`]);
+      const robots = await request(app).get('/robots.txt').set('Host', host);
+      expect(robots.text).toContain('Sitemap: https://pokedb.site/sitemap.xml');
+    }
+    const secret = await request(app).get('/v/p12345').set('Host', 'paste.pokedb.site');
+    expect(secret.headers.link).toBeUndefined();
+  });
+
   describe('Path-Mode Apex Routing', () => {
     test('Tool roots under /tools/ return X-Robots-Tag: index, follow', async () => {
       const toolPaths = [

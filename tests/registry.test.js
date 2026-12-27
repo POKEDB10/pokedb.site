@@ -43,6 +43,12 @@ describe('Tool Registry (Task P3.4 / src/registry.js)', () => {
     expect(xml).toContain('<loc>https://drop.pokedb.site/</loc>');
     expect(xml).toContain('<loc>https://paste.pokedb.site/</loc>');
     expect(xml).toContain('<loc>https://qr.pokedb.site/</loc>');
+    // These have no address of their own; the health page is noindex.
+    for (const id of ['json', 'jwt', 'codec', 'hash', 'uuid', 'cron', 'diff', 'minecraft', 'sanitizer', 'lan']) {
+      expect(xml).toContain(`<loc>https://pokedb.site/tools/${id}/</loc>`);
+      expect(xml).not.toContain(`https://${id}.pokedb.site`);
+    }
+    expect(xml).not.toContain('health');
   });
 
   test('supports dynamic register and unregister (for P3.6 throwaway hello tool)', () => {
@@ -58,10 +64,10 @@ describe('Tool Registry (Task P3.4 / src/registry.js)', () => {
 
     registerTool(dummyTool);
     expect(getTool('dummy')).toBeDefined();
-    expect(generateSitemapXml('https://pokedb.site')).toContain('https://dummy.pokedb.site/');
+    expect(generateSitemapXml('https://pokedb.site')).toContain('https://pokedb.site/tools/dummy/');
 
     unregisterTool('dummy');
     expect(getTool('dummy')).toBeUndefined();
-    expect(generateSitemapXml('https://pokedb.site')).not.toContain('https://dummy.pokedb.site/');
+    expect(generateSitemapXml('https://pokedb.site')).not.toContain('https://pokedb.site/tools/dummy/');
   });
 });
